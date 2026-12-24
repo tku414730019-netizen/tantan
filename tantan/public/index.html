@@ -95,6 +95,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .copy:hover{background:var(--card);color:var(--text)}
 .copy.ok{color:#6fcf7f;opacity:1}
 @media(hover:none){.copy{opacity:.6}}
+.src{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);font-size:12px;color:var(--muted);line-height:1.5}
 .typing i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--orange);animation:bl 1.2s infinite}
 .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 @keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:1}}
@@ -343,10 +344,30 @@ async function http(url, opts){
   return res.json();
 }
 
+let lastMeta = { sources: [] };   // 最近一次回答的依據（只有自己的知識庫模式才有）
 async function askAI(history){
+  lastMeta = { sources: [] };
   if(CONFIG.provider==="chatpdf") return askChatPdf(history);
   if(CONFIG.provider==="openai") return askOpenAI(history);
+  // 線上模式：優先使用自己的知識庫（RAG）；失敗時自動退回 ChatPDF。
+  // 網址加 ?engine=chatpdf 可強制使用 ChatPDF（備案）
+  if(new URLSearchParams(location.search).get("engine")!=="chatpdf"){
+    try{ return await askRag(history); }
+    catch(e){
+      if(e.kind==="config" || e.kind==="rate") throw e;
+      console.warn("知識庫模式失敗，改用 ChatPDF：", e.message);
+      lastMeta = { sources: [], fallback: true };
+    }
+  }
   return askProxy(history);
+}
+async function askRag(history){
+  const data = await http(proxyBase()+"/rag",{
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({messages:history.slice(-12)})
+  });
+  lastMeta = { sources: data.sources || [] };
+  return data.content || "";
 }
 
 // 線上中轉：網頁不帶任何金鑰與 Source ID，由伺服器端（_worker.js）補上
@@ -454,6 +475,13 @@ function addMsg(role, text, extraClass=""){
 }
 const scrollDown = () => { msgsEl.scrollTop = msgsEl.scrollHeight; };
 
+// 在回答下方用小字標出參考的知識片段標題
+function showSources(row){
+  const titles=[...new Set((lastMeta.sources||[]).slice(0,3).map(s=>s.title))];
+  if(!titles.length) return;
+  row.querySelector(".bub").insertAdjacentHTML("beforeend",`<div class="src">參考依據：${esc(titles.join("、"))}</div>`);
+}
+
 function setThinking(on){
   busy=on; sendBtn.disabled=on;
   $("app").classList.toggle("thinking",on);
@@ -483,7 +511,7 @@ async function send(text){
     const reply = await askAI(history);
     typing.remove();
     if(!reply.trim()) throw new ApiError("http","API 沒有回傳內容。");
-    history.push({role:"assistant",content:reply}); addMsg("ai",reply);
+    history.push({role:"assistant",content:reply}); showSources(addMsg("ai",reply));
   }catch(e){
     typing.remove(); history.pop();   // 失敗的提問不留在歷史，方便重試
     addMsg("ai","這次沒有順利送出：\n"+(e.message||"發生未知錯誤")+"\n你的設定與對話都還在，修正後再試一次就好。","err");
@@ -657,7 +685,7 @@ $("imgReset").onclick=()=>{
 };
 
 /* ---------- 摸摸頭：點擊角色會彈跳、冒出愛心與一句話 ---------- */
-const PAT_LINES=["嘿嘿，謝謝你。","有點癢～","先別急著摸，污漬還在等我們呢。","好啦，我們繼續處理地毯吧。"];
+const PAT_LINES=["嘿嘿，謝謝你。","有點癢～","先別急著摸，污漬還在等我們呢。","好，我們繼續處理地毯吧。"];
 let bubbleTimer;
 function pat(e){
   const pet=$("pet"), box=$("portrait"), reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
