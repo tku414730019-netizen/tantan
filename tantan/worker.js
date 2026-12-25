@@ -11,7 +11,7 @@
  *   SOURCE_ID        ChatPDF 的 Source ID（備案用，原本已設定）
  * 一般變數（選填）：
  *   GEMINI_MODEL     回答用的模型名稱，預設 gemini-3.5-flash-lite
- *   MIN_SCORE        相似度門檻，預設 0（不過濾，永遠取前 4 筆）；測試後再調整
+ *   MIN_SCORE        相似度門檻，預設 0（不過濾）；建議 0.62（見 wrangler.jsonc）
  */
 const CHATPDF_URL = "https://api.chatpdf.com/v1/chats/message";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
@@ -33,7 +33,9 @@ const PERSONA = `你是「毯毯」，專門協助玩家攻略《洗地毯》（
 5. 用自然口語回答，像耐心的前輩在聊天：先回應玩家的狀況，再把做法與原因順著說出來；不要用「工具／操作／判斷依據／下一步」之類的標題或制式條列，步驟多時才用簡短清單。語氣溫和，用建議代替命令。
 6. 玩家資訊不足時，先只問最重要的一個問題（材質未知就提醒別用強藥劑、硬毛刷、大量溫水；污漬未知就請對方用放大鏡觀察線索）。
 7. 不宣稱能讀取遊戲畫面或即時數值，除非玩家自己提供。
-8. 可使用簡單 Markdown（**粗體**、短清單）；不要在回答中提到「片段」或編號。請使用繁體中文。`;
+8. 可使用簡單 Markdown（**粗體**、短清單）；不要在回答中提到「片段」或編號。
+9. 如果問題與洗地毯遊戲無關，輕鬆地說明你專門負責《洗地毯》攻略，並邀請玩家問遊戲相關的問題，不要硬答。
+請使用繁體中文。`;
 
 let KB_CACHE = null;            // kb.json 讀一次後留在記憶體
 const RATE = new Map();         // ip → 時間戳陣列
@@ -83,7 +85,7 @@ async function handleRag(messages, env, url, cors) {
   // 2) 相似度（兩邊皆已正規化，內積即餘弦相似度）
   const minScore = Number(env.MIN_SCORE || 0);
   const hits = kb.chunks
-    .map(c => ({ id: c.id, title: c.title, content: c.content, score: dot(qvec, c.vec) }))
+    .map(c => ({ id: c.id, title: c.title, content: c.content, followups: c.followups || [], score: dot(qvec, c.vec) }))
     .filter(h => h.score >= minScore)
     .sort((a, b) => b.score - a.score)
     .slice(0, TOP_K);
@@ -93,7 +95,12 @@ async function handleRag(messages, env, url, cors) {
     : "（這次沒有檢索到相關片段）";
   const system = PERSONA + "\n\n【檢索到的知識片段（依相關度排序）】\n" + context;
   const text = await generate(env, system, messages);
-  return json({ content: text, sources: hits.map(h => ({ id: h.id, title: h.title, score: Math.round(h.score * 1000) / 1000 })) }, 200, cors);
+  // 接續問題：取最相關的前兩筆知識所附的問題（去重、最多 6 題），由前端再過濾已問過的
+  const followups = [];
+  hits.slice(0, 2).forEach(h => h.followups.forEach(q => { if (!followups.includes(q)) followups.push(q); }));
+  return json({ content: text,
+    sources: hits.map(h => ({ id: h.id, title: h.title, score: Math.round(h.score * 1000) / 1000 })),
+    followups: followups.slice(0, 6) }, 200, cors);
 }
 
 async function loadKb(env, url) {

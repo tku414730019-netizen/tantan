@@ -1,6 +1,6 @@
 {
   // ⚠ name 必須和你在 Cloudflare 上那個 Worker 的名稱完全一致，否則會另外建立一個新的
-  "name": "tantan",
+  "name": "請改成你的Worker名稱",
   "main": "worker.js",
   "compatibility_date": "2026-11-01",
   "assets": {
@@ -9,9 +9,9 @@
   },
   // 一般變數放這裡（放在 Cloudflare 後台的一般變數，會在部署時被這份設定覆蓋）。
   // GEMINI_MODEL：請填和你 LINE 機器人 GEMINI_MODEL 相同、確定可用的模型名稱
-  // MIN_SCORE：相似度門檻，先維持 "0"，做完「檢索測試」後再調整
+  // MIN_SCORE：相似度門檻。依你的檢索測試（相關問題約 0.73、無關問題約 0.57）設為 0.62；若毯毯太常說「沒有片段」就調低一點
   "vars": {
     "GEMINI_MODEL": "gemini-3.5-flash-lite",
-    "MIN_SCORE": "0"
+    "MIN_SCORE": "0.62"
   }
 }
