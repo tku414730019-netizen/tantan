@@ -96,6 +96,27 @@ button{font:inherit;color:inherit;cursor:pointer}
 .copy.ok{color:#6fcf7f;opacity:1}
 @media(hover:none){.copy{opacity:.6}}
 .src{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);font-size:12px;color:var(--muted);line-height:1.5}
+.stain-g{border:0;padding:0;margin:14px 0 0;min-width:0}
+.stain-g legend{font-size:13px;color:var(--accent-text);font-weight:600;margin-bottom:6px;padding:0}
+.stain-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px;line-height:1.5;transition:.15s;background:var(--bg)}
+.opt:hover{border-color:var(--orange)}
+.opt input{margin-top:3px;accent-color:var(--orange);width:16px;height:16px;flex:none}
+.opt:has(input:checked){border-color:var(--orange);background:rgba(232,135,69,.14)}
+.opt:has(input:focus-visible){outline:2px solid var(--orange);outline-offset:2px}
+.scard{border:1px solid var(--line);border-radius:14px;margin-top:10px;background:var(--bg);overflow:hidden}
+.scard summary{cursor:pointer;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;list-style-position:inside}
+.scard summary strong{font-size:16px}
+.badge{font-size:12px;border-radius:10px;padding:1px 9px;background:var(--grad);color:#fff}
+.stool{font-size:12px;color:var(--accent-text)}
+.sbody{padding:0 16px 14px;font-size:14px;line-height:1.7}
+.sbody h4{margin:10px 0 2px;font-size:13px;color:var(--accent-text)}
+.sbody ul{margin:0;padding-left:1.3em;text-align:left}
+.glass{margin:4px 0;padding:8px 12px;border-left:3px solid var(--orange);background:var(--quote-bg);border-radius:0 10px 10px 0;font-size:13px;color:var(--muted);text-align:left}
+.hit{margin:6px 0 0;font-size:13px;color:var(--accent-text);text-align:left}
+#stainFoot{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);text-align:center}
+#stainFoot p{margin-bottom:8px}
+#stainDlg{text-align:left}
 .typing i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--orange);animation:bl 1.2s infinite}
 .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 @keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:1}}
@@ -189,6 +210,7 @@ dialog textarea{max-height:none;min-height:90px;resize:vertical}
     <header class="top">
       <h2>毯毯｜地毯清潔 AI 助理</h2>
       <button class="play" id="playBtn" aria-label="開始遊戲（在新分頁開啟）">開始遊戲 ↗</button>
+      <button class="ghost tool" id="toolBtn" aria-haspopup="dialog">污漬小工具</button>
       <span style="flex:1"></span>
       <button class="ghost" id="clearBtn">清除對話</button>
       <button class="ghost" id="imgBtn">更換角色圖片</button>
@@ -205,6 +227,21 @@ dialog textarea{max-height:none;min-height:90px;resize:vertical}
     </div>
   </main>
 </div>
+
+<!-- 污漬小工具：勾選特徵 → 查污漬與清洗方式（純前端，不呼叫 AI） -->
+<dialog id="stainDlg" aria-labelledby="stainTitle" style="width:min(680px,94vw)">
+  <button class="x" id="stainClose" aria-label="關閉">×</button>
+  <h3 id="stainTitle">污漬小工具</h3>
+  <p class="note">用放大鏡看到什麼，就勾什麼，勾得越多越準。這個功能不用等 AI，也不花額度。</p>
+  <div id="stainOpts"></div>
+  <div class="acts" style="margin-top:12px"><button class="ghost" id="stainReset">重新選擇</button></div>
+  <p id="stainCount" class="note" role="status" style="margin-top:12px">請先勾選你看到的特徵。</p>
+  <div id="stainRes"></div>
+  <div id="stainFoot" hidden>
+    <p>還有其他問題嗎？問問毯毯吧</p>
+    <button class="send" id="stainBack">回到聊天室</button>
+  </div>
+</dialog>
 
 <!-- 開始遊戲：QR Code 視窗 -->
 <dialog id="qrDlg" aria-labelledby="qrTitle" style="width:min(340px,92vw);text-align:center">
@@ -590,6 +627,7 @@ $("setBtn").onclick=()=>{ fillForm(); $("testOut").textContent=""; dlg.showModal
 $("closeBtn").onclick=()=>dlg.close();
 // 點視窗外的空白處（遮罩）也會關閉
 dlg.addEventListener("click",e=>{
+  if(!e.clientX && !e.clientY) return;   // 點擊文字標籤時瀏覽器補發的點擊座標為 0，不能當成「點空白處」
   const r=dlg.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) dlg.close();
 });
@@ -621,6 +659,53 @@ $("cFile").onchange=async e=>{
   try{ const id=await uploadPdf(f); $("cSource").value=id; CONFIG.chatpdf.sourceId=id; saveConfig(); out.textContent="上傳成功，Source ID 已填入並儲存："+id; }
   catch(err){ out.textContent="上傳失敗：\n"+err.message+"\n（也可以到 chatpdf.com 手動上傳，再把網址中的 ID 加上 cha_ 前綴貼進來）"; }
 };
+
+/* ---------- 污漬小工具：勾選特徵 → 對應污漬與清洗方式（資料取自知識庫原文，不呼叫 AI） ---------- */
+const STAIN_DATA = [{"name": "泥", "tool": "水洗", "glass": "乾裂的泥。擦也不會固著。常常像腳印一樣，大面積散開。", "feat": ["通常呈現乾裂狀態。", "常常像腳印一樣大面積散開。", "即使擦拭，也不容易因此固著。"], "fix": ["使用水洗即可。", "先處理表面及鬆散的泥土，再進行清洗。"], "note": ["不需要使用特殊藥劑。", "留意泥土是否藏在纖維深處。"]}, {"name": "紅酒", "tool": "酶製劑", "glass": "邊緣是一圈較深的環。越舊的污漬，越滲進絨毛深處。", "feat": ["污漬邊緣有一圈顏色較深的環。", "越舊的紅酒污漬，越容易滲進絨毛深處。"], "fix": ["使用酶製劑。"], "note": ["舊污漬的滲透範圍可能比表面看起來更大。", "必須充分抽洗，避免藥劑殘留。"]}, {"name": "墨水", "tool": "溶劑", "glass": "周圍濺著細小的飛沫。用水性的東西擦，會洇開並擴散。", "feat": ["污漬周圍會有細小的飛濺點。", "常見細碎的墨水噴濺痕跡。"], "fix": ["使用溶劑。"], "note": ["不可直接使用水性清潔方式擦拭。", "水性處理可能讓墨水洇開並向周圍擴散。", "應以局部處理為主。"]}, {"name": "油漆", "tool": "先判斷硬化狀態，再選擇適合工具", "glass": "表面是一層硬膜。光是撫摸，紋絲不動。", "feat": ["表面形成一層硬膜。", "即使輕輕觸碰，也幾乎不會移動。", "質地堅硬，不像一般液體污漬。"], "fix": ["遊戲提供的辨識線索沒有明確指定固定藥劑。", "應先判斷油漆硬化狀態，再選擇適合的工具處理。"], "note": ["不要直接大力刷洗。", "避免將硬化物壓進纖維深處。", "刮除前應確認其狀態適合刮除。"]}, {"name": "口香糖", "tool": "冷凍噴霧", "glass": "黏糊糊的，纏在絨毛上。慌慌張張去碰，會擴散開。", "feat": ["黏糊糊的。", "容易纏在地毯絨毛上。", "直接碰觸或揉擦時，可能向周圍擴散。"], "fix": ["先使用冷凍噴霧。", "讓口香糖冷卻、變硬。", "再進行後續清除。"], "note": ["不要慌張地直接揉擦。", "不要在口香糖仍然柔軟黏稠時強行刮除。"]}, {"name": "鐵鏽", "tool": "除鏽劑", "glass": "帶有鐵腥味的污漬，普通的清潔劑不太管用。", "feat": ["帶有鐵腥味。", "呈現鏽色污漬。", "普通清潔劑通常難以有效處理。"], "fix": ["使用除鏽劑。"], "note": ["除鏽劑具有較強的化學作用。", "應局部使用，避免傷害地毯顏色與纖維。", "使用後必須充分抽洗。"]}, {"name": "油", "tool": "溶劑", "glass": "油光發亮。光用普通的泡沫，會打滑，很難洗掉。", "feat": ["表面油光發亮。", "觸感可能較滑。", "普通泡沫容易打滑，難以清除。"], "fix": ["使用溶劑。"], "note": ["不要只依賴一般清潔泡沫。", "應針對油污位置局部處理。", "完成後充分抽洗。"]}, {"name": "蠟筆", "tool": "溶劑", "glass": "蠟質的污漬，會排斥水性的東西。", "feat": ["呈現蠟質污漬。", "具有排斥水性清潔劑的特性。", "一般水性清潔方式效果有限。"], "fix": ["使用溶劑。"], "note": ["不要只用水或普通泡沫反覆刷洗。", "以局部處理為主，完成後充分抽洗。"]}, {"name": "果汁", "tool": "酶製劑", "glass": "有甜味，黏糊糊的。即使顏色很淡，也已經滲進絨毛深處。", "feat": ["有甜味。", "表面黏糊糊的。", "即使顏色很淡，也可能已經滲進絨毛深處。"], "fix": ["使用酶製劑。"], "note": ["不要只依照顏色深淺判斷污漬程度。", "淡色果汁也可能深入纖維。", "清洗後應充分抽洗，避免藥劑殘留。"]}, {"name": "黏土", "tool": "烘乾機 → 刮刀", "glass": "軟軟的一團，沾水會攤開，乾了會變硬。碰之前，先看看狀態。", "feat": ["柔軟時是一團軟軟的物質。", "沾水後容易攤開。", "乾燥後會變硬。"], "fix": ["先確認黏土目前的狀態。", "先使用烘乾機使其乾燥。", "乾燥、變硬後，再使用刮刀刮除。"], "note": ["不要在黏土仍然柔軟時直接加水。", "不要讓它攤開、擴散到更大的區域。", "必須先烘乾，再刮除。"]}];
+const STAIN_FEATS = [{"id": "f1", "group": "看起來", "label": "乾裂（乾掉裂開）", "owners": ["泥"]}, {"id": "f2", "group": "看起來", "label": "像腳印一樣，大面積散開", "owners": ["泥"]}, {"id": "f22", "group": "看起來", "label": "擦拭也不容易固著", "owners": ["泥"]}, {"id": "f3", "group": "看起來", "label": "邊緣有一圈較深的環", "owners": ["紅酒"]}, {"id": "f4", "group": "看起來", "label": "滲進絨毛深處（舊污漬，或顏色很淡也一樣）", "owners": ["紅酒", "果汁"]}, {"id": "f5", "group": "看起來", "label": "周圍濺著細小的飛沫（飛濺點）", "owners": ["墨水"]}, {"id": "f6", "group": "看起來", "label": "表面是一層硬膜", "owners": ["油漆"]}, {"id": "f7", "group": "看起來", "label": "呈現鏽色", "owners": ["鐵鏽"]}, {"id": "f8", "group": "看起來", "label": "油光發亮", "owners": ["油"]}, {"id": "f9", "group": "摸起來", "label": "輕輕碰也幾乎不動，質地堅硬", "owners": ["油漆"]}, {"id": "f10", "group": "摸起來", "label": "黏糊糊的", "owners": ["口香糖", "果汁"]}, {"id": "f11", "group": "摸起來", "label": "纏在絨毛上", "owners": ["口香糖"]}, {"id": "f12", "group": "摸起來", "label": "摸起來滑", "owners": ["油"]}, {"id": "f13", "group": "摸起來", "label": "蠟質，會排斥水性的東西", "owners": ["蠟筆"]}, {"id": "f14", "group": "摸起來", "label": "柔軟的一團", "owners": ["黏土"]}, {"id": "f15", "group": "摸起來", "label": "乾了會變硬", "owners": ["黏土"]}, {"id": "f16", "group": "聞起來", "label": "帶有鐵腥味", "owners": ["鐵鏽"]}, {"id": "f17", "group": "聞起來", "label": "有甜味", "owners": ["果汁"]}, {"id": "f18", "group": "處理時的反應", "label": "用水性的東西擦，會洇開並擴散", "owners": ["墨水"]}, {"id": "f19", "group": "處理時的反應", "label": "直接碰或揉擦，會向周圍擴散", "owners": ["口香糖"]}, {"id": "f20", "group": "處理時的反應", "label": "普通的清潔劑、泡沫或水性清潔效果很差", "owners": ["鐵鏽", "油", "蠟筆"]}, {"id": "f21", "group": "處理時的反應", "label": "沾水會攤開", "owners": ["黏土"]}];
+const stainDlg=$("stainDlg");
+(function buildStainOptions(){
+  const groups=["看起來","摸起來","聞起來","處理時的反應"];
+  $("stainOpts").innerHTML = groups.map(g=>{
+    const items=STAIN_FEATS.filter(f=>f.group===g).map(f=>
+      `<label class="opt"><input type="checkbox" value="${f.id}"><span>${esc(f.label)}</span></label>`).join("");
+    return `<fieldset class="stain-g"><legend>${g}</legend><div class="stain-grid">${items}</div></fieldset>`;
+  }).join("");
+})();
+function renderStain(){
+  const picked=[...stainDlg.querySelectorAll("#stainOpts input:checked")].map(i=>i.value);
+  const res=$("stainRes"), foot=$("stainFoot"), cnt=$("stainCount");
+  if(!picked.length){ res.innerHTML=""; foot.hidden=true; cnt.textContent="請先勾選你看到的特徵。"; return; }
+  const feats=STAIN_FEATS.filter(f=>picked.includes(f.id));
+  const total=n=>STAIN_FEATS.filter(f=>f.owners.includes(n)).length;
+  const ranked=STAIN_DATA.map((s,i)=>({s,i,hit:feats.filter(f=>f.owners.includes(s.name)),total:total(s.name)}))
+    .filter(x=>x.hit.length)
+    .sort((a,b)=>b.hit.length-a.hit.length || (b.hit.length/b.total)-(a.hit.length/a.total) || a.i-b.i);
+  const best=ranked.length?ranked[0].hit.length:0;
+  cnt.textContent = ranked.length ? "找到 "+ranked.length+" 種可能："+ranked.map(x=>x.s.name+"（符合 "+x.hit.length+"/"+x.total+"）").join("、") : "沒有符合的污漬，換個特徵試試。";
+  const li=a=>a.map(t=>`<li>${esc(t)}</li>`).join("");
+  res.innerHTML = ranked.map(x=>`<details class="scard"${x.hit.length===best?" open":""}>
+    <summary><strong>${esc(x.s.name)}</strong><span class="badge">符合 ${x.hit.length}/${x.total}</span><span class="stool">工具：${esc(x.s.tool)}</span></summary>
+    <div class="sbody">
+      <p class="hit">你勾選的符合項：${esc(x.hit.map(f=>f.label).join("、"))}</p>
+      <p class="glass">遊戲的放大鏡會顯示：「${esc(x.s.glass)}」</p>
+      <h4>辨識特徵</h4><ul>${li(x.s.feat)}</ul>
+      <h4>清除方法</h4><ul>${li(x.s.fix)}</ul>
+      <h4>注意事項</h4><ul>${li(x.s.note)}</ul>
+    </div></details>`).join("") +
+    `<p class="note" style="margin-top:10px">這是依遊戲提示與攻略整理的輔助判斷，拿不準的時候，用放大鏡多看一眼最可靠。</p>`;
+  foot.hidden=!ranked.length;
+}
+$("toolBtn").onclick=()=>stainDlg.showModal();
+$("stainClose").onclick=()=>stainDlg.close();
+stainDlg.addEventListener("click",e=>{            // 點視窗外的空白處關閉
+  if(!e.clientX && !e.clientY) return;   // 勾選項目時瀏覽器補發的點擊座標為 0，不算點空白處
+  const r=stainDlg.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) stainDlg.close();
+});
+stainDlg.addEventListener("change",renderStain);
+$("stainReset").onclick=()=>{ stainDlg.querySelectorAll("#stainOpts input").forEach(i=>i.checked=false); renderStain(); };
+$("stainBack").onclick=()=>{ stainDlg.close(); input.focus(); };   // 回到聊天室，對話紀錄完全不動
 
 /* ---------- 開始遊戲：新分頁開啟 + QR Code ---------- */
 const qrDlg=$("qrDlg"), gameLink=$("gameLink");
