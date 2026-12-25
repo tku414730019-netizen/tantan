@@ -117,6 +117,32 @@ button{font:inherit;color:inherit;cursor:pointer}
 #stainFoot{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);text-align:center}
 #stainFoot p{margin-bottom:8px}
 #stainDlg{text-align:left}
+.tabs{display:flex;gap:6px;margin:10px 0 4px;border-bottom:1px solid var(--line)}
+.tabs [role=tab]{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;color:var(--muted);font-weight:600;cursor:pointer}
+.tabs [role=tab]:hover{color:var(--text)}
+.tabs [aria-selected=true]{color:var(--text);border-bottom-color:var(--orange)}
+.chip.on{border-color:var(--orange);background:rgba(232,135,69,.14)}
+.citem{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--bg);text-align:left}
+.cq{font-weight:600;margin-bottom:6px}
+.ca{font-size:14px;margin:8px 0}.ca p+p{margin-top:.5em}.ca ul,.ca ol{padding-left:1.3em}
+.achlist{list-style:none;padding:0;margin:0}
+.ach{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-top:8px;opacity:.55;text-align:left}
+.ach.got{opacity:1;border-color:var(--orange)}
+.ach span{grid-column:1;color:var(--muted);font-size:13px}
+.ach em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-size:12px;color:var(--accent-text)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,10px);background:var(--card);color:var(--text);border:1px solid var(--orange);border-radius:14px;padding:10px 18px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.prefrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
+.copy.bm[aria-pressed="true"]{opacity:1;color:var(--orange)}
+#tourDlg{margin:auto auto 20px;width:min(440px,92vw)}
+#tourDlg::backdrop{background:rgba(0,0,0,.28)}
+.tour-hl{outline:3px solid var(--orange)!important;outline-offset:3px;box-shadow:0 0 0 7px rgba(232,135,69,.28)!important;border-radius:14px}
+#colBtn span{margin-left:2px}
+.shake{animation:shake .6s}
+@keyframes shake{10%,90%{transform:translateX(-3px)}20%,80%{transform:translateX(6px)}30%,50%,70%{transform:translateX(-10px)}40%,60%{transform:translateX(10px)}}
+.fxb{position:fixed;bottom:-40px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.12);pointer-events:none;z-index:50;animation:rise 2.6s ease-in forwards}
+@keyframes rise{to{transform:translateY(-110vh) translateX(20px);opacity:0}}
+html.uv{--bg:#0d0a1c;--bg2:#15112b;--card:#1b1633;--text:#efe9ff;--muted:#a79bd0;--orange:#b388ff;--red:#7c4dff;--line:#352a63;--accent-text:#cdb2ff;--grad:linear-gradient(135deg,#9b6dff,#5b3df5)}
 .typing i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--orange);animation:bl 1.2s infinite}
 .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 @keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:1}}
@@ -210,12 +236,12 @@ dialog textarea{max-height:none;min-height:90px;resize:vertical}
     <header class="top">
       <h2>毯毯｜地毯清潔 AI 助理</h2>
       <button class="play" id="playBtn" aria-label="開始遊戲（在新分頁開啟）">開始遊戲 ↗</button>
-      <button class="ghost tool" id="toolBtn" aria-haspopup="dialog">污漬小工具</button>
+      <button class="ghost tool" id="toolBtn" aria-haspopup="dialog">小工具</button>
+      <button class="ghost tool" id="colBtn" aria-haspopup="dialog">我的收藏<span id="colCount"></span></button>
       <span style="flex:1"></span>
       <button class="ghost" id="clearBtn">清除對話</button>
-      <button class="ghost" id="imgBtn">更換角色圖片</button>
-      <button class="ghost" id="themeTop"></button>
-      <button class="ghost" id="setBtn">設定</button>
+      <button class="ghost" id="prefBtn" aria-haspopup="dialog">設定</button>
+      <button class="ghost" id="setBtn">API 設定</button>
     </header>
     <div class="msgs" id="msgs" role="log" aria-live="polite" aria-relevant="additions" aria-label="對話記錄"></div>
     <div class="composer">
@@ -228,15 +254,64 @@ dialog textarea{max-height:none;min-height:90px;resize:vertical}
   </main>
 </div>
 
+<!-- 設定（使用者偏好） -->
+<dialog id="prefDlg" aria-labelledby="prefTitle" style="width:min(460px,92vw)">
+  <button class="x" id="prefClose" aria-label="關閉">×</button>
+  <h3 id="prefTitle">設定</h3>
+  <div class="prefrow"><span>外觀</span><button class="ghost" id="themeTop"></button></div>
+  <div class="prefrow"><span>角色圖片</span><button class="ghost" id="imgBtn">更換角色圖片</button></div>
+  <label class="opt" style="margin-top:12px"><input type="checkbox" id="keepChatCb"><span>保留聊天紀錄（重新整理後還在，只存在這台裝置的瀏覽器）</span></label>
+  <div class="prefrow"><span>新手教學</span><button class="ghost" id="tourReplay">重新觀看</button></div>
+  <div class="prefrow"><span>我的資料</span><button class="danger" id="wipeBtn" style="margin-left:0">清除所有本機資料</button></div>
+  <p class="note" style="margin-top:12px">收藏、成就、聊天紀錄與偏好都只存在你的瀏覽器，不會上傳。</p>
+</dialog>
+
+<!-- 我的收藏與成就 -->
+<dialog id="colDlg" aria-labelledby="colTitle" style="width:min(680px,94vw)">
+  <button class="x" id="colClose" aria-label="關閉">×</button>
+  <h3 id="colTitle">我的收藏與成就</h3>
+  <div class="tabs" role="tablist" aria-label="我的收藏">
+    <button role="tab" id="tabCol" aria-selected="true" aria-controls="panelCol">收藏</button>
+    <button role="tab" id="tabAch" aria-selected="false" aria-controls="panelAch" tabindex="-1">成就</button>
+  </div>
+  <div id="panelCol" role="tabpanel" aria-labelledby="tabCol"><div id="colTags" class="chips" style="padding-left:0;margin:8px 0"></div><div id="colList"></div></div>
+  <div id="panelAch" role="tabpanel" aria-labelledby="tabAch" hidden><p class="note" id="achCount" style="margin-top:10px"></p><ul id="achList" class="achlist"></ul></div>
+</dialog>
+
+<!-- 新手教學 -->
+<dialog id="tourDlg" aria-labelledby="tourTitle">
+  <button class="x" id="tourX" aria-label="關閉教學">×</button>
+  <p class="note" id="tourStep"></p>
+  <h3 id="tourTitle"></h3>
+  <p id="tourBody" style="margin:8px 0 14px"></p>
+  <label class="opt"><input type="checkbox" id="tourNever" checked><span>以後不再自動顯示</span></label>
+  <div class="acts" style="justify-content:space-between"><button class="ghost" id="tourSkip">跳過教學</button>
+    <span style="display:flex;gap:8px"><button class="ghost" id="tourPrev">上一步</button><button class="send" id="tourNext">下一步</button></span></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
 <!-- 污漬小工具：勾選特徵 → 查污漬與清洗方式（純前端，不呼叫 AI） -->
 <dialog id="stainDlg" aria-labelledby="stainTitle" style="width:min(680px,94vw)">
   <button class="x" id="stainClose" aria-label="關閉">×</button>
-  <h3 id="stainTitle">污漬小工具</h3>
+  <h3 id="stainTitle">小工具</h3>
+  <div class="tabs" role="tablist" aria-label="小工具">
+    <button role="tab" id="tabStain" aria-selected="true" aria-controls="panelStain">污漬查詢</button>
+    <button role="tab" id="tabCheck" aria-selected="false" aria-controls="panelCheck" tabindex="-1">交付前檢查</button>
+  </div>
+  <div id="panelStain" role="tabpanel" aria-labelledby="tabStain">
   <p class="note">用放大鏡看到什麼，就勾什麼，勾得越多越準。這個功能不用等 AI，也不花額度。</p>
   <div id="stainOpts"></div>
   <div class="acts" style="margin-top:12px"><button class="ghost" id="stainReset">重新選擇</button></div>
   <p id="stainCount" class="note" role="status" style="margin-top:12px">請先勾選你看到的特徵。</p>
   <div id="stainRes"></div>
+  </div>
+  <div id="panelCheck" role="tabpanel" aria-labelledby="tabCheck" hidden>
+    <p class="note">交件前逐項確認，全部勾完就能放心交件。項目取自攻略的「交付前自我檢查」。</p>
+    <div id="checkList"></div>
+    <p id="checkCount" class="note" role="status" style="margin-top:12px"></p>
+    <div class="acts"><button class="ghost" id="checkReset">全部取消勾選</button></div>
+  </div>
   <div id="stainFoot" hidden>
     <p>還有其他問題嗎？問問毯毯吧</p>
     <button class="send" id="stainBack">回到聊天室</button>
@@ -500,16 +575,18 @@ async function copyText(t, btn){
   btn.innerHTML=ICON_OK; btn.classList.add("ok"); $("live").textContent="已複製";
   setTimeout(()=>{ $("live").textContent=""; btn.innerHTML=ICON_COPY; btn.classList.remove("ok"); },1400);
 }
-function addMsg(role, text, extraClass=""){
+function addMsg(role, text, extraClass="", meta=null){
   const row=document.createElement("div");
   row.className=`row ${role==="user"?"user":"ai"} ${extraClass}`;
   const body = role==="user" ? esc(text) : md(text);
   const btn = text ? `<button class="copy" title="複製" aria-label="複製這則訊息">${ICON_COPY}</button>` : "";
+  const bm = (meta && text && role==="ai") ? `<button class="copy bm" aria-pressed="false">${ICON_BM}</button>` : "";
   const who = text ? `<span class="sr">${role==="user"?"你說：":"毯毯說："}</span>` : "";
   row.innerHTML = role==="user" ? `${btn}<div class="bub">${who}${body}</div>`
-    : `<div class="av">${avatarHTML()}</div><div class="bub">${who}${body}</div>${btn}`;
+    : `<div class="av">${avatarHTML()}</div><div class="bub">${who}${body}</div>${btn}${bm}`;
   if(extraClass==="err") row.setAttribute("role","alert");
   if(text) row.querySelector(".copy").onclick = e => copyText(text, e.currentTarget);
+  if(bm) setupBookmark(row, text, meta);
   msgsEl.appendChild(row); scrollDown(); return row;
 }
 const scrollDown = () => { msgsEl.scrollTop = msgsEl.scrollHeight; };
@@ -538,7 +615,7 @@ function setThinking(on){
 }
 
 function renderStart(){
-  history=[]; asked.clear(); msgsEl.innerHTML="";
+  history=[]; transcript.length=0; saveChat(); asked.clear(); msgsEl.innerHTML="";
   addMsg("ai", CONFIG.welcome);
   const chips=document.createElement("div"); chips.className="chips"; chips.id="chips";
   CONFIG.quick.forEach(q=>{
@@ -572,7 +649,9 @@ async function send(text){
   if(!text||busy) return;
   $("chips")?.remove();
   asked.add(normQ(text));
-  addMsg("user",text); history.push({role:"user",content:text});
+  addMsg("user",text); logT("user",text);
+  if(handleEgg(text)){ input.value=""; fitInput(); return; }   // 彩蛋：本機直接回應，不呼叫 AI
+  history.push({role:"user",content:text});
   input.value=""; fitInput();
   setThinking(true);
   const typing=addMsg("ai",""); typing.querySelector(".bub").innerHTML='<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span> <span class="sr">毯毯正在思考……</span><span class="tmsg" aria-hidden="true">'+THINK_STEPS[0]+'</span>';
@@ -580,9 +659,11 @@ async function send(text){
     const reply = await askAI(history);
     typing.remove();
     if(!reply.trim()) throw new ApiError("http","API 沒有回傳內容。");
-    history.push({role:"assistant",content:reply}); showSources(addMsg("ai",reply)); showFollowups();
+    history.push({role:"assistant",content:reply});
+    const meta={q:text,tag:topicTag()}; logT("ai",reply,meta);
+    showSources(addMsg("ai",reply,"",meta)); showFollowups(); afterAnswer();
   }catch(e){
-    typing.remove(); history.pop();   // 失敗的提問不留在歷史，方便重試
+    typing.remove(); history.pop(); transcript.pop(); saveChat();   // 失敗的提問不留在歷史，方便重試
     addMsg("ai","這次沒有順利送出：\n"+(e.message||"發生未知錯誤")+"\n你的設定與對話都還在，修正後再試一次就好。","err");
   }finally{ setThinking(false); input.focus(); }
 }
@@ -675,7 +756,7 @@ const stainDlg=$("stainDlg");
 function renderStain(){
   const picked=[...stainDlg.querySelectorAll("#stainOpts input:checked")].map(i=>i.value);
   const res=$("stainRes"), foot=$("stainFoot"), cnt=$("stainCount");
-  if(!picked.length){ res.innerHTML=""; foot.hidden=true; cnt.textContent="請先勾選你看到的特徵。"; return; }
+  if(!picked.length){ res.innerHTML=""; stainHas=false; updateFoot(); cnt.textContent="請先勾選你看到的特徵。"; return; }
   const feats=STAIN_FEATS.filter(f=>picked.includes(f.id));
   const total=n=>STAIN_FEATS.filter(f=>f.owners.includes(n)).length;
   const ranked=STAIN_DATA.map((s,i)=>({s,i,hit:feats.filter(f=>f.owners.includes(s.name)),total:total(s.name)}))
@@ -694,7 +775,7 @@ function renderStain(){
       <h4>注意事項</h4><ul>${li(x.s.note)}</ul>
     </div></details>`).join("") +
     `<p class="note" style="margin-top:10px">這是依遊戲提示與攻略整理的輔助判斷，拿不準的時候，用放大鏡多看一眼最可靠。</p>`;
-  foot.hidden=!ranked.length;
+  stainHas=ranked.length>0; updateFoot(); if(stainHas) unlock("detective");
 }
 $("toolBtn").onclick=()=>stainDlg.showModal();
 $("stainClose").onclick=()=>stainDlg.close();
@@ -791,7 +872,7 @@ $("imgFile").onchange=async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f) return;
   imgMsg.textContent="處理中…";
   try{
-    charImg = await processImage(f); renderPet();
+    charImg = await processImage(f); renderPet(); unlock("newlook");
     try{ localStorage.setItem(CHAR_KEY, JSON.stringify(charImg)); imgMsg.textContent="換好了！可以點一下左邊的角色，摸摸新的毯毯。"; }
     catch(err){ imgMsg.textContent="已套用，但圖片太大無法保存，重新整理後會還原成預設角色。"; }
   }catch(err){ imgMsg.textContent = err.message || "換圖失敗，請換一張圖片再試。"; }
@@ -814,15 +895,235 @@ function pat(e){
     hx.style.top=((e&&e.clientY?e.clientY-r.top:r.height*0.25)-8)+"px";
     box.appendChild(hx); setTimeout(()=>hx.remove(),1000);
   }
-  const b=$("bubble"); b.textContent=PAT_LINES[Math.floor(Math.random()*PAT_LINES.length)];
-  b.classList.add("show"); clearTimeout(bubbleTimer); bubbleTimer=setTimeout(()=>b.classList.remove("show"),1800);
+  patCount(); say(pickPatLine());
 }
 $("portrait").addEventListener("click",pat);
 $("portrait").addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); pat(null); } });
 
+/* ========== 本機儲存（收藏、成就、偏好、聊天紀錄都只存在使用者自己的瀏覽器） ========== */
+const LS={
+  get(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+const K={saved:"tantan_saved_v1",ach:"tantan_ach_v1",stats:"tantan_stats_v1",keep:"tantan_keep_v1",chat:"tantan_chat_v1",tour:"tantan_tour_v1",check:"tantan_check_v1"};
+function closeOutside(d){   // 點視窗外的空白處關閉（標籤點擊補發的座標 0,0 不算）
+  d.addEventListener("click",e=>{
+    if(!e.clientX && !e.clientY) return;
+    const r=d.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) d.close();
+  });
+}
+function initTabs(root){   // 簡單分頁：點選或用左右鍵切換
+  const tl=[...root.querySelectorAll("[role=tab]")];
+  const pick=t=>{ tl.forEach(x=>{ const on=x===t; x.setAttribute("aria-selected",on); x.tabIndex=on?0:-1; $(x.getAttribute("aria-controls")).hidden=!on; }); root.dispatchEvent(new Event("tabchange")); };
+  tl.forEach((t,i)=>{ t.onclick=()=>pick(t);
+    t.onkeydown=e=>{ if(e.key==="ArrowRight"||e.key==="ArrowLeft"){ const n=tl[(i+(e.key==="ArrowRight"?1:tl.length-1))%tl.length]; pick(n); n.focus(); } }; });
+}
+let toastTimer;
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3600); }
+
+/* ========== 成就 ========== */
+const ACH=[["first","初次見面","第一次和毯毯聊天"],["curious","好奇寶寶","累積問過 10 個問題"],["notes","職人筆記","收藏五篇攻略"],
+  ["detective","污漬偵探","用污漬小工具查出污漬"],["checker","一絲不苟","完成交付前檢查清單"],["pat","摸頭達人","摸毯毯的頭 10 次"],
+  ["newlook","換新裝","更換角色圖片"],["secret","毯毯的秘密","發現隱藏對話",true],["uv","黑光驗收","點亮黑光燈",true]];
+const stats=Object.assign({asks:0,pats:0},LS.get(K.stats,{}));
+const saveStats=()=>LS.set(K.stats,stats);
+function unlock(id){
+  const a=LS.get(K.ach,{}); if(a[id]) return;
+  a[id]=Date.now(); LS.set(K.ach,a);
+  const d=ACH.find(x=>x[0]===id); if(d) toast("解鎖成就：「"+d[1]+"」");
+  renderCol();
+}
+
+/* ========== 毯毯說話：摸頭、回答後的隨機對話、隱藏對話 ========== */
+const RARE_LINES=["其實我偷偷練習過黑光燈驗收，連自己的影子都檢查過。","我的夢想是洗出一條五星地毯，然後安心睡個午覺。","據說最好的整毛，是一次都不回頭。","噓……地毯的最深處，也藏著一些秘密。"];
+const DONE_LINES=["希望有幫上忙。","還卡關的話，再問我。","好，這題交給你了。","覺得有用，可以點書籤收藏起來。","又解決一題。"];
+function say(t,ms=1800){ const b=$("bubble"); b.textContent=t; b.classList.add("show"); clearTimeout(bubbleTimer); bubbleTimer=setTimeout(()=>b.classList.remove("show"),ms); }
+function pickPatLine(){
+  if(Math.random()<0.12){ unlock("secret"); return RARE_LINES[Math.floor(Math.random()*RARE_LINES.length)]; }
+  return PAT_LINES[Math.floor(Math.random()*PAT_LINES.length)];
+}
+function patCount(){ stats.pats++; saveStats(); if(stats.pats>=10) unlock("pat"); }
+function afterAnswer(){
+  stats.asks++; saveStats(); unlock("first"); if(stats.asks>=10) unlock("curious");
+  say(DONE_LINES[Math.floor(Math.random()*DONE_LINES.length)],2200);
+}
+
+/* ========== 關鍵字彩蛋（完全比對才觸發，不會攔截正常提問；本機回應，不花額度） ========== */
+const EGGS=[
+  {re:/^(6\s*7|６７|六七|六十七)$/, reply:"六、七……我聽到了。好吧，我承認我也想跟著晃一下。不過污漬不會自己消失，要處理的話跟我說。", fx:"shake"},
+  {re:/^(謝謝|謝謝你|感謝|謝啦|thanks?)$/i, reply:"不客氣。地毯洗乾淨的那一刻，我也很有成就感。"},
+  {re:/^(晚安|goodnight)$/i, reply:"晚安。睡前記得把污水箱清空，明天才好開工。"},
+  {re:/^(我愛你|毯毯我愛你|愛你)$/, reply:"謝謝你的喜歡！我會繼續把地毯攻略顧好。"},
+  {re:/^(泡泡|吹泡泡)$/, reply:"噗——泡沫就留給地毯吧，吹出來的這些，不算在驗收裡。", fx:"bubbles"},
+  {re:/^(摸摸頭|摸頭|摸摸)$/, reply:"咦，已經摸到頭上來了嗎。……好吧，這次特別允許。", fx:"pat"},
+  {re:/^(開黑光燈|黑光模式|黑光燈亮)$/, fx:"uv", on:true},
+  {re:/^(關黑光燈|關燈|黑光燈關)$/, fx:"uv", on:false},
+];
+function bubbles(n){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for(let i=0;i<n;i++){ const s=document.createElement("span"), d=10+Math.random()*26; s.className="fxb";
+    s.style.cssText=`width:${d}px;height:${d}px;left:${Math.random()*100}vw;animation-delay:${Math.random()*0.6}s`;
+    document.body.appendChild(s); setTimeout(()=>s.remove(),3300); }
+}
+function handleEgg(text){
+  const t=text.trim().replace(/[！!。，,？?~～\s]+$/g,"");
+  const egg=EGGS.find(e=>e.re.test(t)); if(!egg) return false;
+  transcript[transcript.length-1].egg=true;
+  let reply=egg.reply;
+  if(egg.fx==="uv"){
+    const root=document.documentElement, was=root.classList.contains("uv");
+    root.classList.toggle("uv",egg.on);
+    if(egg.on){ reply = was ? "黑光燈已經亮著囉。" : "喀嚓。黑光燈亮了。發光的地方就是還沒處理乾淨的，說「關黑光燈」就會關掉。"; unlock("uv"); }
+    else reply = was ? "好，黑光燈關掉了。" : "黑光燈本來就沒亮喔。";
+  } else unlock("secret");
+  addMsg("ai",reply); logT("ai",reply,{egg:true});
+  lastMeta={sources:[],followups:[]}; showFollowups();
+  if(egg.fx==="shake"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){ const a=$("app"); a.classList.add("shake"); setTimeout(()=>a.classList.remove("shake"),700); }
+  if(egg.fx==="bubbles") bubbles(14);
+  if(egg.fx==="pat") pat(null);
+  return true;
+}
+
+/* ========== 聊天紀錄（可選擇是否保留）、分享連結 ========== */
+const transcript=[];
+let keepChat=!!LS.get(K.keep,false);
+function logT(role,text,extra){ transcript.push(Object.assign({role,text},extra||{})); saveChat(); }
+function saveChat(){ if(keepChat) LS.set(K.chat,transcript.slice(-60)); else LS.del(K.chat); }
+function restoreChat(saved){
+  history=[]; transcript.length=0; asked.clear(); msgsEl.innerHTML=""; addMsg("ai",CONFIG.welcome);
+  saved.forEach(m=>{
+    transcript.push(m);
+    if(m.role==="user"){ addMsg("user",m.text); if(!m.egg) asked.add(normQ(m.text)); }
+    else addMsg("ai",m.text,"",m.egg?null:{q:m.q,tag:m.tag});
+    if(!m.egg) history.push({role:m.role==="user"?"user":"assistant",content:m.text});
+  });
+  lastMeta={sources:[],followups:[]}; showFollowups(); scrollDown();
+}
+function boot(){
+  const saved=keepChat?LS.get(K.chat,[]):[];
+  if(saved.length) restoreChat(saved); else renderStart();
+  fitInput(); updateColCount(); renderCol(); renderCheck();
+  const q=new URLSearchParams(location.search).get("q");          // 分享連結：?q=墨水怎麼洗
+  if(q) setTimeout(()=>send(q.slice(0,200)),500);
+  else if(!LS.get(K.tour,false) && !DEV) setTimeout(openTour,700);  // 第一次來才自動顯示教學
+}
+
+/* ========== 收藏與標籤 ========== */
+const ICON_BM='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
+const ICON_BM_ON=ICON_BM.replace('fill="none"','fill="currentColor"');
+const hash=s=>{ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return "b"+(h>>>0).toString(36); };
+const savedList=()=>LS.get(K.saved,[]);
+function topicTag(){ const t=(lastMeta.sources||[])[0]; return t ? ((t.title.split("｜")[0]||"其他").trim()) : "未分類"; }
+function updateColCount(){ const n=savedList().length; $("colCount").textContent=n?"（"+n+"）":""; }
+function setupBookmark(row,text,meta){
+  const b=row.querySelector(".bm"), id=hash((meta.q||"")+"|"+text);
+  const paint=()=>{ const on=savedList().some(x=>x.id===id); b.setAttribute("aria-pressed",on); b.innerHTML=on?ICON_BM_ON:ICON_BM; b.title=on?"取消收藏":"收藏這則攻略"; b.setAttribute("aria-label",b.title); };
+  b.onclick=()=>{
+    const list=savedList(), i=list.findIndex(x=>x.id===id);
+    if(i>=0){ list.splice(i,1); LS.set(K.saved,list); toast("已取消收藏"); }
+    else{
+      if(list.length>=100){ toast("收藏已滿 100 篇，請先刪除幾篇"); return; }
+      list.unshift({id,q:meta.q||"",text,tag:meta.tag||"未分類",t:Date.now()});
+      if(!LS.set(K.saved,list)){ toast("儲存空間不足，無法收藏"); return; }
+      toast("已加入「我的收藏」"); if(list.length>=5) unlock("notes");
+    }
+    paint(); updateColCount(); renderCol();
+  };
+  b.addEventListener("repaint",paint);
+  paint();
+}
+let colTag="全部";
+function renderCol(){
+  const list=savedList(), tags=["全部",...new Set(list.map(x=>x.tag))];
+  if(!tags.includes(colTag)) colTag="全部";
+  $("colTags").innerHTML=tags.map(t=>`<button class="chip${t===colTag?" on":""}" data-tag="${esc(t)}" aria-pressed="${t===colTag}">${esc(t)}</button>`).join("");
+  const shown=list.filter(x=>colTag==="全部"||x.tag===colTag);
+  $("colList").innerHTML = shown.length ? shown.map(x=>`<article class="citem" data-id="${x.id}"><div class="cq">${esc(x.q||"（沒有提問）")}</div><span class="badge">${esc(x.tag)}</span>
+    <div class="ca">${md(x.text)}</div><div class="acts"><button class="ghost c-copy">複製</button><button class="ghost c-ask">再問一次</button><button class="ghost c-del">刪除</button></div></article>`).join("")
+    : `<p class="note">${list.length?"這個標籤下還沒有收藏。":"還沒有收藏。看到有用的回答，點回答旁邊的書籤就能存起來。"}</p>`;
+  const a=LS.get(K.ach,{});
+  $("achList").innerHTML=ACH.map(([id,n,d,hid])=>{ const got=!!a[id], show=got||!hid;
+    return `<li class="ach${got?" got":""}"><strong>${show?esc(n):"？？？"}</strong><span>${show?esc(d):"隱藏成就，等你發現"}</span><em>${got?"已解鎖":"未解鎖"}</em></li>`; }).join("");
+  $("achCount").textContent=`已解鎖 ${Object.keys(a).length} / ${ACH.length}`;
+}
+const colDlg=$("colDlg");
+$("colBtn").onclick=()=>{ renderCol(); colDlg.showModal(); };
+$("colClose").onclick=()=>colDlg.close(); closeOutside(colDlg); initTabs(colDlg);
+colDlg.addEventListener("click",e=>{
+  const chip=e.target.closest("#colTags .chip"); if(chip){ colTag=chip.dataset.tag; renderCol(); return; }
+  const item=e.target.closest(".citem"); if(!item) return;
+  const it=savedList().find(x=>x.id===item.dataset.id); if(!it) return;
+  if(e.target.closest(".c-copy")) copyText(it.text,e.target.closest(".c-copy"));
+  if(e.target.closest(".c-ask")){ colDlg.close(); send(it.q||it.text.slice(0,60)); }
+  if(e.target.closest(".c-del")){ LS.set(K.saved,savedList().filter(x=>x.id!==it.id)); updateColCount(); renderCol();
+    document.querySelectorAll(".bm").forEach(b=>b.dispatchEvent(new Event("repaint"))); }
+});
+
+/* ========== 小工具：交付前檢查清單 ========== */
+const CHECK_ITEMS=["整張地毯已完整巡視", "可見污漬已逐一處理", "泡沫已抽洗乾淨", "藥劑與預處理噴霧沒有殘留", "污水箱未滿，抽洗功能正常", "已使用黑光燈檢查可疑區域", "邊緣、角落、家具下方及分區交界已檢查", "地毯已充分乾燥", "絨毛方向一致", "地板與榻榻米沒有水漬、泡沫或腳印", "顧客指定污漬已特別確認"];
+let stainHas=false;
+const stainTabs=$("stainDlg");
+initTabs(stainTabs);
+function updateFoot(){ $("stainFoot").hidden=!($("tabCheck").getAttribute("aria-selected")==="true" || stainHas); }
+stainTabs.addEventListener("tabchange",updateFoot);
+function renderCheck(){
+  const st=LS.get(K.check,[]);
+  $("checkList").innerHTML=CHECK_ITEMS.map((t,i)=>`<label class="opt" style="margin-top:6px"><input type="checkbox" data-i="${i}"${st.includes(i)?" checked":""}><span>${esc(t)}</span></label>`).join("");
+  updateCheckCount();
+}
+function updateCheckCount(){
+  const n=$("checkList").querySelectorAll("input:checked").length, all=n===CHECK_ITEMS.length;
+  $("checkCount").textContent = all ? "全部完成！可以放心交件了。" : `已完成 ${n} / ${CHECK_ITEMS.length}`;
+  if(all) unlock("checker");
+}
+$("checkList").addEventListener("change",()=>{
+  LS.set(K.check,[...$("checkList").querySelectorAll("input")].filter(i=>i.checked).map(i=>+i.dataset.i)); updateCheckCount();
+});
+$("checkReset").onclick=()=>{ LS.del(K.check); renderCheck(); };
+
+/* ========== 設定（偏好） ========== */
+const prefDlg=$("prefDlg");
+$("prefBtn").onclick=()=>{ $("keepChatCb").checked=keepChat; prefDlg.showModal(); };
+$("prefClose").onclick=()=>prefDlg.close(); closeOutside(prefDlg);
+$("imgBtn").addEventListener("click",()=>prefDlg.close());
+$("keepChatCb").onchange=e=>{
+  keepChat=e.target.checked; LS.set(K.keep,keepChat);
+  if(keepChat){ saveChat(); toast("之後的對話會保留在這台裝置上"); } else { LS.del(K.chat); toast("已關閉保留，重新整理後會從頭開始"); }
+};
+$("tourReplay").onclick=()=>{ prefDlg.close(); openTour(); };
+$("wipeBtn").onclick=()=>{
+  if(!confirm("要清除這個網站存在你瀏覽器裡的所有資料嗎？（收藏、成就、聊天紀錄、偏好、自訂角色圖片）")) return;
+  try{ Object.keys(localStorage).filter(k=>k.startsWith("tantan_")).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  location.reload();
+};
+
+/* ========== 新手教學 ========== */
+const TOUR=[
+ {t:"歡迎來到毯毯的攻略室",b:"我是毯毯，專門陪你攻略《洗地毯》。花一分鐘，帶你看 5 個重點。",sel:null},
+ {t:"直接問就對了",b:"用打字問，或點下方的快捷提問。我回答完，還會附上幾個可以接著問的問題。Enter 送出，Shift + Enter 換行。",sel:".box"},
+ {t:"小工具",b:"污漬查詢：勾選放大鏡看到的特徵，就能查出是哪種污漬、怎麼洗。另外還有交付前檢查清單。不用等 AI，也不花額度。",sel:"#toolBtn"},
+ {t:"我的收藏",b:"覺得有用的回答，點回答旁邊的書籤就能存起來，之後在這裡查看。你解鎖的成就也在這裡。",sel:"#colBtn"},
+ {t:"換成你喜歡的樣子",b:"可以把我換成自己喜歡的圖片，也可以點點我的頭……說不定會有什麼反應。",sel:"#portrait"},
+ {t:"設定",b:"在這裡可以切換深淺色、更換角色圖片、保留聊天紀錄，也能隨時重新觀看這份教學。",sel:"#prefBtn"}];
+const tourDlg=$("tourDlg"); let tourI=0;
+function clearHl(){ document.querySelectorAll(".tour-hl").forEach(e=>e.classList.remove("tour-hl")); }
+function showTour(i){
+  tourI=i; const s=TOUR[i];
+  $("tourTitle").textContent=s.t; $("tourBody").textContent=s.b; $("tourStep").textContent=`第 ${i+1} / ${TOUR.length} 步`;
+  $("tourPrev").disabled=i===0; $("tourNext").textContent=i===TOUR.length-1?"完成":"下一步";
+  clearHl(); if(s.sel){ const el=document.querySelector(s.sel); if(el) el.classList.add("tour-hl"); }
+}
+function openTour(){ showTour(0); if(!tourDlg.open) tourDlg.showModal(); }
+$("tourPrev").onclick=()=>showTour(tourI-1);
+$("tourNext").onclick=()=>{ if(tourI>=TOUR.length-1) tourDlg.close(); else showTour(tourI+1); };
+$("tourSkip").onclick=()=>tourDlg.close(); $("tourX").onclick=()=>tourDlg.close(); closeOutside(tourDlg);
+tourDlg.addEventListener("close",()=>{ clearHl(); if($("tourNever").checked) LS.set(K.tour,true); });
+
 /* ---------- 啟動 ---------- */
 renderPet();
-renderStart(); fitInput();
+boot();
 </script>
 </body>
 </html>
