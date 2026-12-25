@@ -366,7 +366,7 @@ async function askRag(history){
     method:"POST", headers:{"Content-Type":"application/json"},
     body:JSON.stringify({messages:history.slice(-12)})
   });
-  lastMeta = { sources: data.sources || [] };
+  lastMeta = { sources: data.sources || [], followups: data.followups || [] };
   return data.content || "";
 }
 
@@ -424,9 +424,11 @@ async function uploadPdf(file){
 /* =========================================================
  * 3. 介面層
  * ========================================================= */
+const DEV = new URLSearchParams(location.search).has("dev");   // 開發者模式：網址加 ?dev
 const $ = id => document.getElementById(id);
 const msgsEl=$("msgs"), input=$("input"), sendBtn=$("sendBtn");
 let history = [], busy = false;
+const asked = new Set();   // 這場對話問過（或點過）的問題，接續問題不會重複推薦
 
 const avatarHTML = () => (typeof charImg!=="undefined" && charImg) ? `<img src="${charImg.url}" alt="">`
   : CONFIG.characterImage
@@ -477,19 +479,29 @@ const scrollDown = () => { msgsEl.scrollTop = msgsEl.scrollHeight; };
 
 // 在回答下方用小字標出參考的知識片段標題
 function showSources(row){
-  const titles=[...new Set((lastMeta.sources||[]).slice(0,3).map(s=>s.title))];
-  if(!titles.length) return;
-  row.querySelector(".bub").insertAdjacentHTML("beforeend",`<div class="src">參考依據：${esc(titles.join("、"))}</div>`);
+  if(!DEV) return;                       // 一般使用者不顯示，只有開發者模式看得到
+  const seen=new Set(), items=[];
+  (lastMeta.sources||[]).forEach(s=>{ if(!seen.has(s.title)){ seen.add(s.title); items.push(`${s.title}（${Number(s.score).toFixed(2)}）`); } });
+  if(!items.length) return;
+  row.querySelector(".bub").insertAdjacentHTML("beforeend",`<div class="src">［開發者］參考依據：${esc(items.join("、"))}</div>`);
 }
 
+const THINK_STEPS=["先看看污漬的狀態…","翻翻攻略筆記…","確認材質和工具…","整理成好懂的步驟…","差不多了，再檢查一遍…"];
+let thinkTimer;
 function setThinking(on){
   busy=on; sendBtn.disabled=on;
   $("app").classList.toggle("thinking",on);
-  $("statusTx").textContent = on ? "思考中…" : "線上服務中";
+  clearInterval(thinkTimer);
+  if(on){
+    let i=0;
+    const show=()=>{ const m=THINK_STEPS[i++%THINK_STEPS.length];
+      $("statusTx").textContent=m; const el=document.querySelector(".tmsg"); if(el) el.textContent=m; };
+    show(); thinkTimer=setInterval(show,1800);
+  } else $("statusTx").textContent="線上服務中";
 }
 
 function renderStart(){
-  history=[]; msgsEl.innerHTML="";
+  history=[]; asked.clear(); msgsEl.innerHTML="";
   addMsg("ai", CONFIG.welcome);
   const chips=document.createElement("div"); chips.className="chips"; chips.id="chips";
   CONFIG.quick.forEach(q=>{
@@ -499,19 +511,39 @@ function renderStart(){
   msgsEl.appendChild(chips);
 }
 
+// 問題比對時忽略空白與標點
+const normQ = q => q.replace(/[\s？?！!。，,、]/g,"");
+
+// 回答後顯示最多 3 個接續問題：優先用知識庫附的；不足時用預設快捷提問補上；問過的不再出現
+function showFollowups(){
+  const seen=new Set(), list=[];
+  [...(lastMeta.followups||[]), ...CONFIG.quick].forEach(q=>{
+    const k=normQ(q); if(!asked.has(k) && !seen.has(k)){ seen.add(k); list.push(q); }
+  });
+  if(!list.length) return;
+  const chips=document.createElement("div"); chips.className="chips"; chips.id="chips";
+  chips.setAttribute("role","group"); chips.setAttribute("aria-label","你可能想接著問");
+  list.slice(0,3).forEach(q=>{
+    const b=document.createElement("button"); b.className="chip"; b.textContent=q;
+    b.onclick=()=>send(q); chips.appendChild(b);
+  });
+  msgsEl.appendChild(chips); scrollDown();
+}
+
 async function send(text){
   text=(text||"").trim();
   if(!text||busy) return;
   $("chips")?.remove();
+  asked.add(normQ(text));
   addMsg("user",text); history.push({role:"user",content:text});
   input.value=""; fitInput();
   setThinking(true);
-  const typing=addMsg("ai",""); typing.querySelector(".bub").innerHTML='<span class="typing"><i></i><i></i><i></i></span> 毯毯正在思考……';
+  const typing=addMsg("ai",""); typing.querySelector(".bub").innerHTML='<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span> <span class="sr">毯毯正在思考……</span><span class="tmsg" aria-hidden="true">'+THINK_STEPS[0]+'</span>';
   try{
     const reply = await askAI(history);
     typing.remove();
     if(!reply.trim()) throw new ApiError("http","API 沒有回傳內容。");
-    history.push({role:"assistant",content:reply}); showSources(addMsg("ai",reply));
+    history.push({role:"assistant",content:reply}); showSources(addMsg("ai",reply)); showFollowups();
   }catch(e){
     typing.remove(); history.pop();   // 失敗的提問不留在歷史，方便重試
     addMsg("ai","這次沒有順利送出：\n"+(e.message||"發生未知錯誤")+"\n你的設定與對話都還在，修正後再試一次就好。","err");
