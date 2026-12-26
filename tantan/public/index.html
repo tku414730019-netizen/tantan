@@ -117,6 +117,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #stainFoot{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);text-align:center}
 #stainFoot p{margin-bottom:8px}
 #stainDlg{text-align:left}
+[hidden]{display:none!important}   /* 有些元件自己設了 display，會蓋掉 hidden 屬性，這裡統一確保 hidden 一定隱藏 */
 .tabs{display:flex;gap:6px;margin:10px 0 4px;border-bottom:1px solid var(--line)}
 .tabs [role=tab]{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;color:var(--muted);font-weight:600;cursor:pointer}
 .tabs [role=tab]:hover{color:var(--text)}
@@ -143,6 +144,32 @@ button{font:inherit;color:inherit;cursor:pointer}
 .fxb{position:fixed;bottom:-40px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.12);pointer-events:none;z-index:50;animation:rise 2.6s ease-in forwards}
 @keyframes rise{to{transform:translateY(-110vh) translateX(20px);opacity:0}}
 html.uv{--bg:#0d0a1c;--bg2:#15112b;--card:#1b1633;--text:#efe9ff;--muted:#a79bd0;--orange:#b388ff;--red:#7c4dff;--line:#352a63;--accent-text:#cdb2ff;--grad:linear-gradient(135deg,#9b6dff,#5b3df5)}
+.mic{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:.15s}
+.mic:hover{color:var(--text);border-color:var(--orange)}
+.mic[aria-pressed="true"]{color:#fff;background:var(--grad);border-color:transparent;animation:micp 1.2s infinite}
+@keyframes micp{50%{box-shadow:0 0 0 6px rgba(232,135,69,.25)}}
+.copy.rd[aria-pressed="true"]{opacity:1;color:var(--orange)}
+.seesaw{animation:seesaw 2.4s ease-in-out;transform-origin:50% 50%}
+@keyframes seesaw{0%,100%{transform:rotate(0)}12.5%{transform:rotate(-3.5deg)}37.5%{transform:rotate(3.5deg)}62.5%{transform:rotate(-3.5deg)}87.5%{transform:rotate(3.5deg)}}
+.fx67{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:min(16vw,130px);pointer-events:none;z-index:70}
+.fx67 .hand{width:min(22vw,110px);text-align:center;animation:handL 2.4s ease-in-out}
+.fx67 .hand.hr{animation-name:handR}
+.fx67 b{display:block;font-size:clamp(34px,9vw,60px);line-height:1;color:var(--orange);text-shadow:0 3px 10px rgba(0,0,0,.5);font-family:var(--serif)}
+.fx67 svg{width:100%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.fx67 .hr svg{transform:scaleX(-1)}
+@keyframes handL{0%,100%{transform:translateY(0)}12.5%{transform:translateY(34px)}37.5%{transform:translateY(-34px)}62.5%{transform:translateY(34px)}87.5%{transform:translateY(-34px)}}
+@keyframes handR{0%,100%{transform:translateY(0)}12.5%{transform:translateY(-34px)}37.5%{transform:translateY(34px)}62.5%{transform:translateY(-34px)}87.5%{transform:translateY(34px)}}
+.qq{font:600 17px/1.6 var(--serif);margin:6px 0 12px;text-align:left}
+.qopts{display:grid;gap:8px}
+.qo{width:100%;text-align:left;font:inherit;color:inherit}
+.qo b{flex:none;color:var(--accent-text)}
+.qo:disabled{cursor:default;opacity:1}
+.qo.good{border-color:#6fcf7f;background:rgba(111,207,127,.15)}
+.qo.bad{border-color:var(--red);background:rgba(200,75,58,.15)}
+#qfb{margin-top:12px;text-align:left}
+#qfb .why{font-size:14px;margin:6px 0 10px;padding:8px 12px;border-left:3px solid var(--orange);background:var(--quote-bg);border-radius:0 10px 10px 0}
+.qstars{font-size:34px;color:var(--orange);letter-spacing:.12em;margin:6px 0}
+#quizBox{text-align:left}
 .typing i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--orange);animation:bl 1.2s infinite}
 .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 @keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:1}}
@@ -247,6 +274,7 @@ dialog textarea{max-height:none;min-height:90px;resize:vertical}
     <div class="composer">
       <div class="box">
         <textarea id="input" rows="1" placeholder="描述污漬或遇到的問題…" aria-label="輸入訊息" aria-describedby="hint"></textarea>
+        <button class="mic" id="micBtn" aria-label="語音輸入" aria-pressed="false" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button class="send" id="sendBtn">送出</button>
       </div>
       <div class="hint" id="hint">Enter 送出，Shift + Enter 換行</div>
@@ -261,9 +289,13 @@ dialog textarea{max-height:none;min-height:90px;resize:vertical}
   <div class="prefrow"><span>外觀</span><button class="ghost" id="themeTop"></button></div>
   <div class="prefrow"><span>角色圖片</span><button class="ghost" id="imgBtn">更換角色圖片</button></div>
   <label class="opt" style="margin-top:12px"><input type="checkbox" id="keepChatCb"><span>保留聊天紀錄（重新整理後還在，只存在這台裝置的瀏覽器）</span></label>
+  <label class="opt" id="autoReadRow" style="margin-top:8px"><input type="checkbox" id="autoReadCb"><span>自動朗讀毯毯的新回答（使用螢幕閱讀器的人通常不需要開）</span></label>
+  <div class="prefrow" id="voiceRow"><span>朗讀聲音</span><select id="voiceSel" style="flex:1;min-width:0;width:auto"></select></div>
+  <div class="prefrow" id="rateRow"><span>朗讀速度</span><span style="display:flex;gap:8px"><select id="rateSel" style="width:auto"><option value="0.85">慢</option><option value="1">正常</option><option value="1.15">快</option></select><button class="ghost" id="voiceTest">試聽</button></span></div>
+  <p class="note" id="voiceNote" style="margin-top:8px">想要更自然的聲音：iPhone 請到「設定 → 輔助使用 → 朗讀內容 → 聲音」下載中文（台灣）的加強版語音，再回來這裡選擇；電腦建議使用 Edge 瀏覽器的「Natural」中文聲音。</p>
   <div class="prefrow"><span>新手教學</span><button class="ghost" id="tourReplay">重新觀看</button></div>
   <div class="prefrow"><span>我的資料</span><button class="danger" id="wipeBtn" style="margin-left:0">清除所有本機資料</button></div>
-  <p class="note" style="margin-top:12px">收藏、成就、聊天紀錄與偏好都只存在你的瀏覽器，不會上傳。</p>
+  <p class="note" style="margin-top:12px">收藏、成就、聊天紀錄與偏好都只存在你的瀏覽器，不會上傳。語音輸入與朗讀由瀏覽器提供，部分瀏覽器的語音輸入會把聲音傳到雲端辨識。</p>
 </dialog>
 
 <!-- 我的收藏與成就 -->
@@ -298,6 +330,7 @@ dialog textarea{max-height:none;min-height:90px;resize:vertical}
   <div class="tabs" role="tablist" aria-label="小工具">
     <button role="tab" id="tabStain" aria-selected="true" aria-controls="panelStain">污漬查詢</button>
     <button role="tab" id="tabCheck" aria-selected="false" aria-controls="panelCheck" tabindex="-1">交付前檢查</button>
+    <button role="tab" id="tabQuiz" aria-selected="false" aria-controls="panelQuiz" tabindex="-1">五星挑戰</button>
   </div>
   <div id="panelStain" role="tabpanel" aria-labelledby="tabStain">
   <p class="note">用放大鏡看到什麼，就勾什麼，勾得越多越準。這個功能不用等 AI，也不花額度。</p>
@@ -311,6 +344,10 @@ dialog textarea{max-height:none;min-height:90px;resize:vertical}
     <div id="checkList"></div>
     <p id="checkCount" class="note" role="status" style="margin-top:12px"></p>
     <div class="acts"><button class="ghost" id="checkReset">全部取消勾選</button></div>
+  </div>
+  <div id="panelQuiz" role="tabpanel" aria-labelledby="tabQuiz" hidden>
+    <p class="note">五星職人挑戰：每回 5 題，題目取自攻略知識庫，全部答對就是五星職人。</p>
+    <div id="quizBox"></div>
   </div>
   <div id="stainFoot" hidden>
     <p>還有其他問題嗎？問問毯毯吧</p>
@@ -581,12 +618,14 @@ function addMsg(role, text, extraClass="", meta=null){
   const body = role==="user" ? esc(text) : md(text);
   const btn = text ? `<button class="copy" title="複製" aria-label="複製這則訊息">${ICON_COPY}</button>` : "";
   const bm = (meta && text && role==="ai") ? `<button class="copy bm" aria-pressed="false">${ICON_BM}</button>` : "";
+  const rd = (role==="ai" && text && !extraClass && SPEECH_OUT) ? `<button class="copy rd" aria-pressed="false" title="朗讀這則回答" aria-label="朗讀這則回答（再按一次停止）">${ICON_SPK}</button>` : "";
   const who = text ? `<span class="sr">${role==="user"?"你說：":"毯毯說："}</span>` : "";
   row.innerHTML = role==="user" ? `${btn}<div class="bub">${who}${body}</div>`
-    : `<div class="av">${avatarHTML()}</div><div class="bub">${who}${body}</div>${btn}${bm}`;
+    : `<div class="av">${avatarHTML()}</div><div class="bub">${who}${body}</div>${btn}${bm}${rd}`;
   if(extraClass==="err") row.setAttribute("role","alert");
   if(text) row.querySelector(".copy").onclick = e => copyText(text, e.currentTarget);
   if(bm) setupBookmark(row, text, meta);
+  if(rd) row.querySelector(".rd").onclick = e => toggleSpeak(text, e.currentTarget);
   msgsEl.appendChild(row); scrollDown(); return row;
 }
 const scrollDown = () => { msgsEl.scrollTop = msgsEl.scrollHeight; };
@@ -615,7 +654,7 @@ function setThinking(on){
 }
 
 function renderStart(){
-  history=[]; transcript.length=0; saveChat(); asked.clear(); msgsEl.innerHTML="";
+  stopSpeak(); history=[]; transcript.length=0; saveChat(); asked.clear(); msgsEl.innerHTML="";
   addMsg("ai", CONFIG.welcome);
   const chips=document.createElement("div"); chips.className="chips"; chips.id="chips";
   CONFIG.quick.forEach(q=>{
@@ -647,7 +686,7 @@ function showFollowups(){
 async function send(text){
   text=(text||"").trim();
   if(!text||busy) return;
-  $("chips")?.remove();
+  $("chips")?.remove(); stopSpeak();
   asked.add(normQ(text));
   addMsg("user",text); logT("user",text);
   if(handleEgg(text)){ input.value=""; fitInput(); return; }   // 彩蛋：本機直接回應，不呼叫 AI
@@ -661,7 +700,7 @@ async function send(text){
     if(!reply.trim()) throw new ApiError("http","API 沒有回傳內容。");
     history.push({role:"assistant",content:reply});
     const meta={q:text,tag:topicTag()}; logT("ai",reply,meta);
-    showSources(addMsg("ai",reply,"",meta)); showFollowups(); afterAnswer();
+    showSources(addMsg("ai",reply,"",meta)); showFollowups(); afterAnswer(); if(autoRead) speakText(reply);
   }catch(e){
     typing.remove(); history.pop(); transcript.pop(); saveChat();   // 失敗的提問不留在歷史，方便重試
     addMsg("ai","這次沒有順利送出：\n"+(e.message||"發生未知錯誤")+"\n你的設定與對話都還在，修正後再試一次就好。","err");
@@ -709,6 +748,7 @@ $("closeBtn").onclick=()=>dlg.close();
 // 點視窗外的空白處（遮罩）也會關閉
 dlg.addEventListener("click",e=>{
   if(!e.clientX && !e.clientY) return;   // 點擊文字標籤時瀏覽器補發的點擊座標為 0，不能當成「點空白處」
+  if(e.target!==dlg) return;   // 只有點到視窗本身（邊緣或背景）才算「點空白處」，視窗內容縮放時不會誤關
   const r=dlg.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) dlg.close();
 });
@@ -781,6 +821,7 @@ $("toolBtn").onclick=()=>stainDlg.showModal();
 $("stainClose").onclick=()=>stainDlg.close();
 stainDlg.addEventListener("click",e=>{            // 點視窗外的空白處關閉
   if(!e.clientX && !e.clientY) return;   // 勾選項目時瀏覽器補發的點擊座標為 0，不算點空白處
+  if(e.target!==stainDlg) return;   // 只有點到視窗本身（邊緣或背景）才算「點空白處」，視窗內容縮放時不會誤關
   const r=stainDlg.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) stainDlg.close();
 });
@@ -797,6 +838,7 @@ $("playBtn").onclick=()=>{
 };
 $("qrClose").onclick=()=>qrDlg.close();
 qrDlg.addEventListener("click",e=>{            // 點視窗外的空白處關閉
+  if(e.target!==qrDlg) return;   // 只有點到視窗本身（邊緣或背景）才算「點空白處」，視窗內容縮放時不會誤關
   const r=qrDlg.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) qrDlg.close();
 });
@@ -864,6 +906,7 @@ const imgDlg=$("imgDlg"), imgMsg=$("imgMsg");
 $("imgBtn").onclick=()=>{ renderPet(); imgDlg.showModal(); };
 $("imgClose").onclick=()=>imgDlg.close();
 imgDlg.addEventListener("click",e=>{
+  if(e.target!==imgDlg) return;   // 只有點到視窗本身（邊緣或背景）才算「點空白處」，視窗內容縮放時不會誤關
   const r=imgDlg.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) imgDlg.close();
 });
@@ -910,7 +953,8 @@ const K={saved:"tantan_saved_v1",ach:"tantan_ach_v1",stats:"tantan_stats_v1",kee
 function closeOutside(d){   // 點視窗外的空白處關閉（標籤點擊補發的座標 0,0 不算）
   d.addEventListener("click",e=>{
     if(!e.clientX && !e.clientY) return;
-    const r=d.getBoundingClientRect();
+    if(e.target!==d) return;   // 只有點到視窗本身（邊緣或背景）才算「點空白處」，視窗內容縮放時不會誤關
+  const r=d.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) d.close();
   });
 }
@@ -926,7 +970,7 @@ function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show");
 /* ========== 成就 ========== */
 const ACH=[["first","初次見面","第一次和毯毯聊天"],["curious","好奇寶寶","累積問過 10 個問題"],["notes","職人筆記","收藏五篇攻略"],
   ["detective","污漬偵探","用污漬小工具查出污漬"],["checker","一絲不苟","完成交付前檢查清單"],["pat","摸頭達人","摸毯毯的頭 10 次"],
-  ["newlook","換新裝","更換角色圖片"],["secret","毯毯的秘密","發現隱藏對話",true],["uv","黑光驗收","點亮黑光燈",true]];
+  ["newlook","換新裝","更換角色圖片"],["secret","毯毯的秘密","發現隱藏對話",true],["uv","黑光驗收","點亮黑光燈",true],["star","五星職人","五星職人挑戰全部答對"]];
 const stats=Object.assign({asks:0,pats:0},LS.get(K.stats,{}));
 const saveStats=()=>LS.set(K.stats,stats);
 function unlock(id){
@@ -952,7 +996,7 @@ function afterAnswer(){
 
 /* ========== 關鍵字彩蛋（完全比對才觸發，不會攔截正常提問；本機回應，不花額度） ========== */
 const EGGS=[
-  {re:/^(6\s*7|６７|六七|六十七)$/, reply:"六、七……我聽到了。好吧，我承認我也想跟著晃一下。不過污漬不會自己消失，要處理的話跟我說。", fx:"shake"},
+  {re:/^(6\s*7|６７|六七|六十七)$/, reply:"六、七……我聽到了。好吧，我承認我也想跟著晃一下。不過污漬不會自己消失，要處理的話跟我說。", fx:"seesaw"},
   {re:/^(謝謝|謝謝你|感謝|謝啦|thanks?)$/i, reply:"不客氣。地毯洗乾淨的那一刻，我也很有成就感。"},
   {re:/^(晚安|goodnight)$/i, reply:"晚安。睡前記得把污水箱清空，明天才好開工。"},
   {re:/^(我愛你|毯毯我愛你|愛你)$/, reply:"謝謝你的喜歡！我會繼續把地毯攻略顧好。"},
@@ -980,7 +1024,7 @@ function handleEgg(text){
   } else unlock("secret");
   addMsg("ai",reply); logT("ai",reply,{egg:true});
   lastMeta={sources:[],followups:[]}; showFollowups();
-  if(egg.fx==="shake"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){ const a=$("app"); a.classList.add("shake"); setTimeout(()=>a.classList.remove("shake"),700); }
+  if(egg.fx==="seesaw"&&!matchMedia("(prefers-reduced-motion: reduce)").matches) seesaw();
   if(egg.fx==="bubbles") bubbles(14);
   if(egg.fx==="pat") pat(null);
   return true;
@@ -1066,7 +1110,7 @@ const CHECK_ITEMS=["整張地毯已完整巡視", "可見污漬已逐一處理",
 let stainHas=false;
 const stainTabs=$("stainDlg");
 initTabs(stainTabs);
-function updateFoot(){ $("stainFoot").hidden=!($("tabCheck").getAttribute("aria-selected")==="true" || stainHas); }
+function updateFoot(){ $("stainFoot").hidden=!($("tabCheck").getAttribute("aria-selected")==="true" || stainHas || ($("tabQuiz").getAttribute("aria-selected")==="true" && quizDone)); }
 stainTabs.addEventListener("tabchange",updateFoot);
 function renderCheck(){
   const st=LS.get(K.check,[]);
@@ -1085,7 +1129,7 @@ $("checkReset").onclick=()=>{ LS.del(K.check); renderCheck(); };
 
 /* ========== 設定（偏好） ========== */
 const prefDlg=$("prefDlg");
-$("prefBtn").onclick=()=>{ $("keepChatCb").checked=keepChat; prefDlg.showModal(); };
+$("prefBtn").onclick=()=>{ $("keepChatCb").checked=keepChat; $("autoReadCb").checked=autoRead; prefDlg.showModal(); };
 $("prefClose").onclick=()=>prefDlg.close(); closeOutside(prefDlg);
 $("imgBtn").addEventListener("click",()=>prefDlg.close());
 $("keepChatCb").onchange=e=>{
@@ -1120,6 +1164,129 @@ $("tourPrev").onclick=()=>showTour(tourI-1);
 $("tourNext").onclick=()=>{ if(tourI>=TOUR.length-1) tourDlg.close(); else showTour(tourI+1); };
 $("tourSkip").onclick=()=>tourDlg.close(); $("tourX").onclick=()=>tourDlg.close(); closeOutside(tourDlg);
 tourDlg.addEventListener("close",()=>{ clearHl(); if($("tourNever").checked) LS.set(K.tour,true); });
+
+/* ========== 67 彩蛋：翹翹板（整頁左右交替傾斜、兩側反向起伏，中間兩隻手交替上下，節奏同步） ========== */
+const HAND='<svg viewBox="0 0 80 100" aria-hidden="true"><g fill="#F1C9A5" stroke="#8a4b3a" stroke-width="3" stroke-linejoin="round"><rect x="14" y="44" width="52" height="46" rx="16"/><rect x="14" y="14" width="11" height="40" rx="5.5"/><rect x="28" y="6" width="11" height="48" rx="5.5"/><rect x="42" y="6" width="11" height="48" rx="5.5"/><rect x="56" y="14" width="11" height="40" rx="5.5"/><rect x="2" y="52" width="26" height="12" rx="6" transform="rotate(-30 15 58)"/></g></svg>';
+function seesaw(){
+  const a=$("app"), fx=document.createElement("div");
+  fx.className="fx67"; fx.setAttribute("aria-hidden","true");
+  fx.innerHTML=`<div class="hand hl"><b>6</b>${HAND}</div><div class="hand hr"><b>7</b>${HAND}</div>`;
+  document.body.appendChild(fx); a.classList.add("seesaw");
+  setTimeout(()=>{ a.classList.remove("seesaw"); fx.remove(); },2600);
+}
+
+/* ========== 語音朗讀（瀏覽器內建 speechSynthesis）與語音輸入（SpeechRecognition） ========== */
+const SPEECH_OUT="speechSynthesis" in window && typeof SpeechSynthesisUtterance!=="undefined";
+const ICON_SPK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+let autoRead=!!LS.get("tantan_read_v1",false);
+const plain=t=>t.replace(/\*\*(.+?)\*\*/g,"$1").replace(/`/g,"").replace(/^\s*[-*•]\s+/gm,"").replace(/^\s*\d+[.、)]\s+/gm,"").replace(/^#+\s*/gm,"");
+let speakTok=0;
+function stopSpeak(){
+  speakTok++;
+  if(SPEECH_OUT){ try{ speechSynthesis.cancel(); }catch(e){} }
+  document.querySelectorAll(".rd[aria-pressed=true]").forEach(b=>b.setAttribute("aria-pressed","false"));
+}
+let ttsVoice=LS.get("tantan_voice_v1",""), ttsRate=Number(LS.get("tantan_rate_v1",1))||1;
+const zhVoices=()=>(speechSynthesis.getVoices()||[]).filter(v=>/^zh/i.test(v.lang));
+// 聲音排序：台灣中文優先；名稱帶 Enhanced／Premium／Natural 等的高品質版本再加分
+function rankVoice(v){ let r=/zh[-_]TW/i.test(v.lang)?100:/zh[-_]HK/i.test(v.lang)?60:20; if(/premium|enhanced|natural|neural|online|加強|進階|高品質/i.test(v.name)) r+=50; return r; }
+function pickVoice(){ const l=zhVoices(); if(!l.length) return null; return l.find(v=>v.name===ttsVoice) || l.slice().sort((x,y)=>rankVoice(y)-rankVoice(x))[0]; }
+// 朗讀前的文字整理：去掉標記、略過中文聲音唸不出來的日文詞、轉換符號與範圍、每行補句號製造停頓
+function speechText(t){
+  return plain(t)
+    .replace(/[\u4e00-\u9fff]*[\u3040-\u30ff][\u3040-\u30ffー・\u4e00-\u9fff]*/g,"")
+    .replace(/(\d+)\s*[–\-~～]\s*(\d+)/g,"$1到$2").replace(/[→＞]/g,"，").replace(/[｜|／\/]/g,"，").replace(/[ \t]*([，。！？、；：])[ \t]*/g,"$1")
+    .split("\n").map(l=>l.trim()).filter(Boolean).map(l=>/[。！？!?，、；：）」]$/.test(l)?l:l+"。").join("\n");
+}
+// 切成短句再依序朗讀，避免長文被聲音引擎中途截斷或變調
+function speechChunks(t){
+  const out=[]; let cur="";
+  (t.match(/[^。！？!?；\n]+[。！？!?；]?/g)||[]).forEach(x=>{ x=x.trim(); if(!x) return; if((cur+x).length>90){ if(cur) out.push(cur); cur=x; } else cur+=x; });
+  if(cur) out.push(cur); return out;
+}
+function speakText(text,btn){
+  if(!SPEECH_OUT) return; stopSpeak();
+  const tok=++speakTok;
+  const run=()=>{
+    if(tok!==speakTok) return;
+    const parts=speechChunks(speechText(text)); if(!parts.length) return;
+    if(btn) btn.setAttribute("aria-pressed","true");
+    const v=pickVoice(), done=()=>{ if(btn && tok===speakTok) btn.setAttribute("aria-pressed","false"); };
+    parts.forEach((p,i)=>{
+      const u=new SpeechSynthesisUtterance(p); u.lang=v?v.lang:"zh-TW"; if(v) u.voice=v; u.rate=ttsRate;
+      if(i===parts.length-1) u.onend=done; u.onerror=done; speechSynthesis.speak(u);
+    });
+  };
+  // Chrome／Safari 的聲音清單是延遲載入的：第一次可能是空的，先等它載入再選聲音
+  if(speechSynthesis.getVoices().length || !speechSynthesis.addEventListener) run();
+  else { let ran=false; const go=()=>{ if(!ran){ ran=true; run(); } }; speechSynthesis.addEventListener("voiceschanged",go,{once:true}); setTimeout(go,500); }
+}
+function fillVoiceList(){
+  if(!SPEECH_OUT) return;
+  const sel=$("voiceSel"), l=zhVoices();
+  sel.innerHTML='<option value="">自動選擇（建議）</option>'+l.map(v=>`<option value="${esc(v.name)}">${esc(v.name)}（${esc(v.lang)}）</option>`).join("");
+  sel.value=l.some(v=>v.name===ttsVoice)?ttsVoice:""; $("rateSel").value=String(ttsRate);
+}
+function toggleSpeak(text,btn){ if(btn.getAttribute("aria-pressed")==="true") stopSpeak(); else speakText(text,btn); }
+window.addEventListener("beforeunload",stopSpeak);
+$("autoReadRow").hidden=!SPEECH_OUT; $("voiceRow").hidden=$("rateRow").hidden=!SPEECH_OUT;
+if(SPEECH_OUT){ if(speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged",fillVoiceList); fillVoiceList(); }
+$("prefBtn").addEventListener("click",fillVoiceList);
+$("voiceSel").onchange=e=>{ ttsVoice=e.target.value; LS.set("tantan_voice_v1",ttsVoice); };
+$("rateSel").onchange=e=>{ ttsRate=Number(e.target.value)||1; LS.set("tantan_rate_v1",ttsRate); };
+$("voiceTest").onclick=()=>speakText("你好，我是毯毯。先別急著刷，讓我看看污漬的狀態。");
+$("autoReadCb").onchange=e=>{ autoRead=e.target.checked; LS.set("tantan_read_v1",autoRead); toast(autoRead?"之後的新回答會自動朗讀":"已關閉自動朗讀"); };
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null;
+if(SR){
+  const mic=$("micBtn"); mic.hidden=false;
+  mic.onclick=()=>{
+    if(rec){ rec.stop(); return; }
+    try{
+      rec=new SR(); rec.lang="zh-TW"; rec.interimResults=true; rec.continuous=false;
+      const base=input.value;
+      rec.onstart=()=>{ mic.setAttribute("aria-pressed","true"); mic.setAttribute("aria-label","停止語音輸入"); toast("請說話…"); };
+      rec.onresult=e=>{ let t=""; for(const r of e.results) t+=r[0].transcript; input.value=(base?base+" ":"")+t; fitInput(); };
+      rec.onerror=e=>toast(e.error==="not-allowed"||e.error==="service-not-allowed"?"沒有麥克風權限，請在瀏覽器網址列允許使用麥克風":"語音輸入失敗（"+e.error+"）");
+      rec.onend=()=>{ rec=null; mic.setAttribute("aria-pressed","false"); mic.setAttribute("aria-label","語音輸入"); input.focus(); };
+      rec.start();
+    }catch(err){ rec=null; toast("這個瀏覽器無法啟動語音輸入"); }
+  };
+}
+
+/* ========== 五星職人挑戰（題目與解說皆取自知識庫） ========== */
+const QUIZ=[{"q": "真絲地毯可以直接使用強力刷洗嗎？", "o": [["可以，刷越久越乾淨。", 0], ["不建議，應使用軟毛刷與冷水，並控制濕度。", 1], ["只要使用大量泡沫就可以。", 0]], "why": "真絲對水分與藥劑敏感，過濕可能洇色。要用軟毛刷與冷水、控制濕度，每輪抽洗後先乾燥，再進行下一輪；用硬毛刷或溫水會傷色、傷毛。", "src": "材質｜真絲、常見失誤與修正"}, {"q": "墨水污漬可以直接用水性清潔方式擦拭嗎？", "o": [["可以，用水洗最乾淨。", 0], ["不可以，應使用溶劑，以局部處理為主。", 1], ["先用冷凍噴霧讓墨水變硬。", 0]], "why": "墨水周圍常有細小的飛濺點，用水性的方式擦拭，可能讓墨水洇開並向周圍擴散。所以要使用溶劑，並以局部處理為主。", "src": "污漬｜墨水"}, {"q": "污水箱大約裝到多滿，就該清空？", "o": [["等到完全裝滿再倒。", 0], ["超過約八成就清空。", 1], ["整張地毯洗完才倒。", 0]], "why": "污水箱滿了，抽洗機會失去有效吸污能力，所以超過約八成就該清空，最好在完成一條抽洗路線或一個工作區後清空。上門用的小型抽洗機容量較小，要更頻繁檢查。", "src": "標準清洗 SOP｜F. 污水箱管理"}, {"q": "口香糖黏在地毯上，第一步該怎麼做？", "o": [["直接用力揉擦。", 0], ["先用冷凍噴霧，讓它冷卻變硬。", 1], ["趁它還軟的時候強行刮除。", 0]], "why": "口香糖黏糊糊、容易纏在絨毛上，直接碰觸或揉擦時可能向周圍擴散。先用冷凍噴霧讓它冷卻變硬，再進行後續清除；不要在它仍然柔軟黏稠時強行刮除。", "src": "污漬｜口香糖"}, {"q": "黏土還很軟的時候，可以直接加水清洗嗎？", "o": [["可以，加水就會化開。", 0], ["不可以，應先用烘乾機使它變硬，再用刮刀刮除。", 1], ["多刷幾次就會掉。", 0]], "why": "黏土沾水後容易攤開，會擴散到更大的區域；乾燥後則會變硬。所以要先確認黏土目前的狀態，先烘乾，再刮除。", "src": "污漬｜黏土"}, {"q": "相鄰的抽洗路線，大約要重疊多少？", "o": [["完全不用重疊。", 0], ["重疊約一半。", 1], ["只重疊邊緣一小條。", 0]], "why": "抽洗路線必須相互重疊，避免留下未清潔的縫隙；相鄰路線要重疊約一半，而且要從地毯一端筆直拉到另一端。", "src": "標準清洗 SOP｜E. 抽洗機操作"}, {"q": "什麼時候才能使用烘乾機？", "o": [["泡沫一鋪好就先烘乾。", 0], ["確認泡沫、藥劑與浮起的污垢都已抽乾淨之後。", 1], ["刷洗到一半的時候。", 0]], "why": "未抽乾淨就烘乾，污垢可能重新附著在纖維上。乾燥要安排在清洗流程最後，而且一定要先把浮起的污垢抽走。", "src": "標準清洗 SOP｜G. 乾燥"}, {"q": "泡沫變成黑褐色，代表什麼？", "o": [["地毯已經洗乾淨，可以直接烘乾。", 0], ["它已吸附大量污垢，應抽洗後換新泡沫。", 1], ["要再多加藥劑繼續刷。", 0]], "why": "泡沫變成黑褐色，代表已吸附大量污垢。泡沫變黑還繼續刷，吸污能力會下降，所以要先抽洗，再換新泡沫，重複「鋪新泡沫、刷洗、抽洗」直到污垢清除。", "src": "標準清洗 SOP｜D、常見失誤與修正"}, {"q": "清洗邊緣與角落時，抽洗機該用哪種吸嘴？", "o": [["寬口吸嘴。", 0], ["窄口吸嘴。", 1], ["不需要吸嘴。", 0]], "why": "大面積使用寬口吸嘴，邊緣及角落要改用窄口吸嘴；邊緣還用寬口吸嘴，邊角的清潔會不完整。", "src": "標準清洗 SOP｜E、工具｜吸嘴"}, {"q": "預處理噴霧應該在什麼時候使用？", "o": [["泡沫清洗之後使用，可以和藥劑疊用。", 0], ["泡沫清洗之前使用，而且不可與其他藥劑疊用。", 1], ["乾燥之後再噴。", 0]], "why": "預處理噴霧用來鬆動厚實頑垢，要在泡沫清洗之前使用，不可與其他藥劑疊用。它比較難吸乾淨，需要比一般泡沫多抽洗幾次。", "src": "標準清洗 SOP｜C、D、工具｜預處理噴霧"}, {"q": "地面保護布應該怎麼鋪？", "o": [["直接鋪在地毯上。", 0], ["沿地毯邊緣的地面連續鋪設，不留空隙。", 1], ["只鋪在家具下方。", 0]], "why": "保護布只能鋪在地毯周圍的地面，不可鋪在地毯上；地面若沾到水或泡沫，要立即用抽洗機吸走。開始用水前就要先鋪好。", "src": "上門作業｜地面保護"}, {"q": "禁止入內牌最多可以使用幾塊？", "o": [["一塊。", 0], ["兩塊。", 1], ["五塊。", 0]], "why": "禁止入內牌用來阻止人員踩入清洗區，最多可使用兩塊；要封住會穿越已清洗區域的路線，並保留穿越未清洗區域的替代通道。", "src": "上門作業｜人流與腳印管理"}];
+let qz={list:[],i:0,score:0,answered:false}, quizDone=false;
+const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function quizStart(){ qz={list:shuffle(QUIZ).slice(0,5),i:0,score:0,answered:false}; quizDone=false; updateFoot(); renderQuiz(); }
+function renderQuiz(){
+  const box=$("quizBox");
+  if(qz.i>=qz.list.length){
+    const n=qz.score, best=Math.max(n,LS.get("tantan_best_v1",0)); LS.set("tantan_best_v1",best);
+    const msg=n===5?"五星職人！每一題都答對了。":n>=3?"不錯喔，再挑戰一次，衝五星吧。":"先別急，回頭翻翻攻略，再來一次。";
+    box.innerHTML=`<p class="qstars" role="img" aria-label="${n} 顆星">${"★".repeat(n)+"☆".repeat(5-n)}</p>
+      <p><strong>答對 ${n} / 5 題</strong>（最佳紀錄 ${best} 題）</p><p>${msg}</p>
+      <div class="acts"><button class="send" id="quizAgain">再挑戰一次</button></div>`;
+    $("quizAgain").onclick=quizStart; quizDone=true; updateFoot(); if(n===5) unlock("star"); return;
+  }
+  const q=qz.list[qz.i], opts=shuffle(q.o); qz.answered=false;
+  box.innerHTML=`<p class="note">第 ${qz.i+1} / 5 題</p><p class="qq">${esc(q.q)}</p>
+    <div class="qopts" role="group" aria-label="選項">${opts.map((o,k)=>`<button class="opt qo" data-ok="${o[1]?1:0}"><b>${"ABC"[k]}.</b><span>${esc(o[0])}</span></button>`).join("")}</div>
+    <div id="qfb" role="status"></div>`;
+}
+$("quizBox").addEventListener("click",e=>{
+  const btn=e.target.closest(".qo"); if(!btn||qz.answered) return;
+  qz.answered=true; const q=qz.list[qz.i], right=btn.dataset.ok==="1"; if(right) qz.score++;
+  const all=[...$("quizBox").querySelectorAll(".qo")];
+  all.forEach(b=>{ b.disabled=true; const ok=b.dataset.ok==="1";
+    if(ok){ b.classList.add("good"); b.querySelector("span").insertAdjacentHTML("beforeend","（正確答案）"); }
+    else if(b===btn){ b.classList.add("bad"); b.querySelector("span").insertAdjacentHTML("beforeend","（你的選擇）"); } });
+  const last=qz.i>=qz.list.length-1;
+  $("qfb").innerHTML=`<p><strong>${right?"答對了！":"差一點。"}</strong></p><p class="why">${esc(q.why)}<br><span class="note">出處：攻略知識庫｜${esc(q.src)}</span></p>
+    <button class="send" id="quizNext">${last?"看結果":"下一題"}</button>`;
+  $("quizNext").onclick=()=>{ qz.i++; renderQuiz(); }; $("quizNext").focus();
+});
+stainTabs.addEventListener("tabchange",()=>{ if($("tabQuiz").getAttribute("aria-selected")==="true" && !qz.list.length) quizStart(); });
 
 /* ---------- 啟動 ---------- */
 renderPet();
